@@ -40,220 +40,140 @@ An agentic system built with **LangGraph** that automatically searches for acade
 1. **Clone or navigate to the project directory**:
 ```bash
 cd "Agent Scraper"
-```
+# deepscholar — Conference Finder
 
-2. **Create a virtual environment** (recommended):
+I built this small project to quickly find and extract key information about academic conferences. I call it the "deepscholar conference finder" — a lightweight scraper and extractor that saves structured conference data to CSV so I can analyze deadlines, dates, locations, and more without hunting through dozens of sites.
+
+## What it does
+
+- Searches the web for official conference pages
+- Chooses the most relevant URL from search results
+- Scrapes the conference site (follows internal links where helpful)
+- Extracts structured fields (dates, deadlines, venue, tracks, etc.)
+- Saves tidy CSVs to the `output/` folder
+- Optional LLM-enhanced extraction if you provide API keys
+
+## Extracted fields (typical)
+
+- Conference short name (e.g., ICML 2025)
+- Full conference title
+- Official URL
+- Year and conference dates
+- Paper submission deadline
+- Notification / camera-ready deadlines
+- Location and venue
+- Tracks, workshops, tutorials
+- Topics and keynote speakers
+- Contact / organizer info
+
+## Quick install
+
+From the project root:
+
 ```bash
 python -m venv venv
-
 # Windows
 venv\Scripts\activate
-
-# Linux/Mac
+# macOS / Linux
 source venv/bin/activate
-```
-
-3. **Install dependencies**:
-```bash
 pip install -r requirements.txt
 ```
 
-4. **Set up environment variables** (optional):
-```bash
-# Copy the example env file
-cp .env.example .env
+If you want LLM-powered extraction, copy `.env.example` to `.env` and add your `GEMINI_API_KEY` or `OPENAI_API_KEY`.
 
-# Edit .env and add your OpenAI API key if you want LLM-enhanced extraction
-```
+## How I use it (examples)
 
-## 💻 Usage
-
-### Single Conference
+Single conference:
 
 ```bash
-# Basic usage
-python main.py "ICML 2025"
-
-# With custom output file
-python main.py "NeurIPS 2024" --output my_conference.csv
+python main.py "NeurIPS 2025"
 ```
 
-### Interactive Mode
+Save to a custom file:
+
+```bash
+python main.py "NeurIPS 2025" --output my_neurips.csv
+```
+
+Interactive mode (enter names one-by-one):
 
 ```bash
 python main.py --interactive
 ```
 
-In interactive mode:
-- Enter conference names one by one
-- Type `graph` to see the workflow visualization
-- Type `quit` or `exit` to stop
-
-### Batch Processing
+Batch mode:
 
 ```bash
-python main.py --batch "ICML 2025" "NeurIPS 2024" "CVPR 2025" "ICLR 2025"
+python main.py --batch "ICML 2025" "CVPR 2025" "NeurIPS 2025"
 ```
 
-### View Workflow Graph
+Show internal workflow graph:
 
 ```bash
 python main.py --show-graph
 ```
 
-## 🏗️ Architecture
+## Notes on configuration
 
-The agent follows a LangGraph workflow with these nodes:
+- If `GEMINI_API_KEY` is present in `.env`, the code will prefer Gemini for LLM-assisted extraction.
+- `OPENAI_API_KEY` is supported as an alternative.
+- The tool works without any API keys using rule-based extraction (regex / heuristics), which is fully offline and free.
 
-```
-┌─────────┐
-│  START  │
-└────┬────┘
-     │
-     ▼
-┌──────────────┐
-│    INPUT     │  ← Validates input, generates search query
-└──────┬───────┘
-       │
-       ▼
-┌──────────────┐
-│    SEARCH    │  ← Searches web for conference URLs
-└──────┬───────┘
-       │
-       ▼
-┌──────────────┐
-│  SELECT URL  │  ← Selects best URL from results
-└──────┬───────┘
-       │
-       ▼
-┌──────────────┐
-│    SCRAPE    │  ← Scrapes conference website
-└──────┬───────┘
-       │
-       ▼
-┌──────────────┐
-│   EXTRACT    │  ← Extracts structured information
-└──────┬───────┘
-       │
-       ▼
-┌──────────────┐
-│    OUTPUT    │  ← Saves to CSV
-└──────┬───────┘
-       │
-       ▼
-┌─────────┐
-│   END   │
-└─────────┘
-```
+## Output
 
-## 📁 Project Structure
-
-```
-Agent Scraper/
-├── main.py                 # Entry point
-├── requirements.txt        # Dependencies
-├── .env.example           # Environment variables template
-├── README.md              # This file
-├── agent/
-│   ├── __init__.py
-│   ├── state.py           # State definitions
-│   ├── nodes.py           # LangGraph nodes
-│   ├── graph.py           # Workflow definition
-│   └── tools.py           # Search and selection tools
-├── utils/
-│   ├── __init__.py
-│   ├── scraper.py         # Web scraping utilities
-│   └── csv_handler.py     # CSV output handling
-└── output/                # Generated CSV files
-```
-
-## 🔧 Configuration
-
-### With Gemini API (Recommended - Enhanced Extraction)
-
-Set your Gemini API key in `.env`:
-```
-GEMINI_API_KEY=your_gemini_api_key_here
-```
-
-This enables LLM-powered extraction using Google's Gemini 1.5 Flash for better accuracy on complex pages.
-
-### With OpenAI API (Alternative)
-
-If you prefer OpenAI, set your API key in `.env`:
-```
-OPENAI_API_KEY=sk-...
-```
-
-**Note:** The agent will prefer Gemini if both keys are present.
-
-### Without API Key
-
-The agent works without any API keys using rule-based extraction with regex patterns. This mode is:
-- Completely free
-- No external API dependencies
-- Slightly less accurate on unusual page layouts
-
-## 📊 Output Format
-
-CSV files are saved to the `output/` directory with this structure:
+CSVs are written to the `output/` directory. Typical header looks like:
 
 ```csv
-name,full_name,url,year,conference_dates,submission_deadline,...
-ICML 2025,"International Conference on Machine Learning",https://icml.cc,2025,"July 13-19, 2025","February 1, 2025",...
+name,full_name,url,year,conference_dates,submission_deadline,notification_date,location,venue,...
 ```
 
-## 🛠️ Extending the Agent
+I name files with the conference and a timestamp so I can keep track of multiple runs.
 
-### Adding New Extraction Fields
-
-1. Update `ConferenceInfo` in `agent/state.py`
-2. Add extraction logic in `utils/scraper.py`
-3. Update `COLUMNS` in `utils/csv_handler.py`
-
-### Adding New Search Providers
-
-Modify `agent/tools.py` to add alternative search backends (Google, Bing, etc.)
-
-### Custom Node Logic
-
-Add new nodes in `agent/nodes.py` and update the graph in `agent/graph.py`
-
-## ⚠️ Limitations
-
-- Relies on consistent HTML structure of conference websites
-- Some dynamically loaded content may not be captured
-- Rate limiting applies to avoid overloading servers
-- Search results depend on DuckDuckGo availability
-
-## 📝 Example Output
+## Project layout
 
 ```
-📋 Conference Information
-┏━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃ Field                ┃ Value                                        ┃
-┡━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
-│ Name                 │ ICML 2025                                    │
-│ Full Name            │ International Conference on Machine Learning │
-│ URL                  │ https://icml.cc/2025                         │
-│ Conference Dates     │ July 13-19, 2025                             │
-│ Submission Deadline  │ February 1, 2025                             │
-│ Location             │ Vancouver, Canada                            │
-│ Main Tracks          │ Deep Learning; Reinforcement Learning; ...   │
-└──────────────────────┴──────────────────────────────────────────────┘
-
-✅ Data saved to: output/ICML_2025_20241212_143022.csv
+deepscholar/                # repo root (this project)
+├── main.py                 # CLI entrypoint
+├── requirements.txt
+├── .env.example
+├── README.md               # (this file)
+├── agent/
+│   ├── __init__.py
+│   ├── state.py
+│   ├── nodes.py
+│   ├── graph.py
+│   └── tools.py
+├── utils/
+│   ├── scraper.py
+│   └── csv_handler.py
+└── output/                 # generated CSVs
 ```
 
-## 🤝 Contributing
+## Extending it (how I usually do it)
 
-Feel free to extend and improve the agent! Key areas for contribution:
-- Additional extraction patterns
-- Support for more conference website layouts
-- Alternative search providers
-- Enhanced LLM prompts
+1. Add fields to `agent/state.py`'s `ConferenceInfo` dataclass
+2. Update scraping/extraction logic in `utils/scraper.py`
+3. Append columns in `utils/csv_handler.py`
 
-## 📄 License
+If you want new search providers, add them to `agent/tools.py` and wire the node in `agent/graph.py`.
 
-MIT License - Feel free to use and modify!
+## Limitations and tips
+
+- Some conference sites use dynamic JS; those pages may miss data unless content is server-rendered or accessible via linked pages.
+- The rule-based extractor is fast and free but sometimes needs extra patterns for odd site layouts.
+- Respect robots.txt and rate limits if you plan to run large batches.
+
+## License
+
+I use the MIT License for my personal projects — use and adapt freely.
+
+---
+
+If you want, I can also:
+
+- Update references in other files to replace the old project name
+- Add a short contributing guide or sample `.env` with masked keys
+
+Enjoy — and tell me if you want the README more formal or shorter.
+This enables LLM-powered extraction using Google's Gemini 1.5 Flash for better accuracy on complex pages.
 
